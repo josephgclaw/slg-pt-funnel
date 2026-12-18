@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { google } from "googleapis";
 import { Resend } from "resend";
 import { createHash } from "crypto";
+import { isProductionPixelHost, requestHostname } from "../../lib/pixel-hosts";
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 
@@ -351,8 +352,10 @@ export async function POST(req: NextRequest) {
   // Side effects that shouldn't delay the redirect. after() keeps them alive on Vercel.
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
   const userAgent = req.headers.get("user-agent") || "";
+  // Meta CAPI only for requests served on a production hostname (never previews / localhost).
+  const sendMetaEvent = isProductionPixelHost(requestHostname(req.headers));
   after(async () => {
-    await sendMetaLeadEvent({
+    if (sendMetaEvent) await sendMetaLeadEvent({
       eventId,
       email,
       phone,

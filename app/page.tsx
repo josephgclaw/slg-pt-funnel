@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { CheckCircle, Star } from "lucide-react";
+import { isProductionPixelHost } from "./lib/pixel-hosts";
 
 const ATTRIBUTION_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid"] as const;
 const ATTRIBUTION_STORAGE_KEY = "slg_pt_attribution";
@@ -134,7 +135,11 @@ export default function PTFunnel() {
       setStatus("success");
 
       // Fire Meta Pixel Lead event (once, deduplicated with the server event)
-      if (typeof window !== "undefined" && (window as any).fbq) {
+      if (
+        typeof window !== "undefined" &&
+        isProductionPixelHost(window.location.hostname) &&
+        (window as any).fbq
+      ) {
         (window as any).fbq("track", "Lead", {}, { eventID: eventId });
       }
 
